@@ -1,0 +1,196 @@
+import 'dart:math';
+import 'package:flutter/material.dart';
+
+void main() => runApp(const App());
+
+class App extends StatelessWidget {
+  const App({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(useMaterial3: true),
+      home: const Game(),
+    );
+  }
+}
+
+class Game extends StatefulWidget {
+  const Game({super.key});
+  @override
+  State<Game> createState() => _GameState();
+}
+
+class _GameState extends State<Game> {
+  final rnd = Random();
+  final words = const [
+    {'w': 'bonjou', 'h': 'Mo pou salye moun'},
+    {'w': 'lekol', 'h': 'Kote moun aprann'},
+    {'w': 'kay', 'h': 'Kote ou rete'},
+    {'w': 'pomme', 'h': 'Yon fwi'},
+  ];
+
+  final rows = const [
+    ['Q','W','E','R','T','Y','U','I','O','P'],
+    ['A','S','D','F','G','H','J','K','L'],
+    ['Z','X','C','V','B','N','M'],
+  ];
+
+  late Map<String, String> cur;
+  final used = <String>{};
+  int chances = 5;
+
+  @override
+  void initState() {
+    super.initState();
+    restart();
+  }
+
+  void restart() {
+    cur = words[rnd.nextInt(words.length)].map((k, v) => MapEntry(k, v));
+    used.clear();
+    chances = 5;
+    setState(() {});
+  }
+
+  String mask() {
+    final w = cur['w']!.toUpperCase();
+    String s = '';
+    for (int i = 0; i < w.length; i++) {
+      s += (used.contains(w[i]) ? w[i] : '*') + (i == w.length - 1 ? '' : ' ');
+    }
+    return s;
+  }
+
+  void checkEnd() {
+    final won = !mask().contains('*');
+    final lost = chances == 0;
+    if (!won && !lost) return;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AlertDialog(
+        title: Text(won ? 'Genyen 🎉' : 'Pèdi 😅'),
+        content: Text('Mo a te: ${cur['w']!.toUpperCase()}'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              restart();
+            },
+            child: const Text('Rejwe'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void pick(String k) {
+    if (used.contains(k) || chances == 0) return;
+
+    setState(() {
+      used.add(k);
+      if (!cur['w']!.toUpperCase().contains(k)) chances--;
+    });
+
+    checkEnd();
+  }
+
+  Widget keyBtn(String k) {
+    final dis = used.contains(k) || chances == 0;
+    return SizedBox(
+      width: 38,
+      height: 44,
+      child: FilledButton(
+        onPressed: dis ? null : () => pick(k),
+        style: FilledButton.styleFrom(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        child: Text(k, style: const TextStyle(fontWeight: FontWeight.w800)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F6FA),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  const Text('Hangman',
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                  const Spacer(),
+                  Chip(
+                    label: Text('Chans: $chances',
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: const [
+                    BoxShadow(blurRadius: 18, offset: Offset(0, 10), color: Color(0x14000000)),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      mask(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 34,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        const Icon(Icons.info_outline, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(cur['h']!)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              const Spacer(),
+
+              for (final r in rows)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [for (final k in r) keyBtn(k)],
+                  ),
+                ),
+
+              const SizedBox(height: 8),
+
+              OutlinedButton.icon(
+                onPressed: restart,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Rekòmanse'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
